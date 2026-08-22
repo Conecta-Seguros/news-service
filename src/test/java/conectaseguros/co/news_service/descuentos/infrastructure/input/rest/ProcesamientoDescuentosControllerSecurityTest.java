@@ -5,9 +5,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import conectaseguros.co.news_service.common.config.SecurityConfig;
+import conectaseguros.co.news_service.common.exceptions.GlobalExceptionHandler;
 import conectaseguros.co.news_service.descuentos.application.mapper.DescuentoProcesadoMapper;
 import conectaseguros.co.news_service.descuentos.application.service.ConsultaDescuentosProcesadosService;
 import conectaseguros.co.news_service.descuentos.application.service.ConsultaProcesamientoService;
@@ -35,7 +37,11 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @WebMvcTest(controllers = ProcesamientoDescuentosController.class)
 @ContextConfiguration(classes = ProcesamientoDescuentosControllerSecurityTest.TestApplication.class)
-@Import({SecurityConfig.class, ProcesamientoDescuentosController.class})
+@Import({
+  SecurityConfig.class,
+  GlobalExceptionHandler.class,
+  ProcesamientoDescuentosController.class
+})
 class ProcesamientoDescuentosControllerSecurityTest {
 
   private static final String SUMMARY_URL = "/api/v1/news/descuentos/procesados/resumen";
@@ -70,7 +76,9 @@ class ProcesamientoDescuentosControllerSecurityTest {
                 .param("periodo", "2025/01")
                 .param("seccionalId", "1")
                 .header("Authorization", "Bearer consultant-token"))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.error").value("Acceso denegado"));
 
     verify(consultaDescuentosService, never()).contarDescuentosProcesados("2025/01", 1);
   }

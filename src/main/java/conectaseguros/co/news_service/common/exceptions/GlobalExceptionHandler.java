@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -67,6 +68,14 @@ public class GlobalExceptionHandler {
     logger.warn("Errores de validación: {}", errores);
     return ResponseEntity.badRequest()
         .body(ApiResponse.error(errores.toString(), "Errores de validación"));
+  }
+
+  @ExceptionHandler(AuthorizationDeniedException.class)
+  public ResponseEntity<ApiResponse<Object>> handleAuthorizationDenied(
+      AuthorizationDeniedException ex) {
+    logger.warn("Acceso denegado: {}", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        .body(ApiResponse.error("Acceso denegado", "Permisos insuficientes"));
   }
 
   @ExceptionHandler(Exception.class)
