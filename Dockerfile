@@ -101,7 +101,6 @@ ENV JAVA_OPTS="\
     -XX:+UseStringDeduplication \
     -XX:+OptimizeStringConcat \
     -XX:+UnlockExperimentalVMOptions \
-    -XX:+UseZGC \
     -Djava.security.egd=file:/dev/./urandom \
     -Djava.awt.headless=true \
     -Dfile.encoding=UTF-8 \
