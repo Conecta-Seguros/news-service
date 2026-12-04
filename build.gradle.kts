@@ -1,11 +1,12 @@
 plugins {
 	java
-	id("org.springframework.boot") version "3.5.6"
+	id("org.springframework.boot") version "3.5.16"
 	id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.0.0"
     id("checkstyle")
+    id("jacoco")
 }
-val springCloudVersion by extra("2025.0.0")
+val springCloudVersion by extra("2025.0.3")
 
 group = "conectaseguros.co"
 version = "0.0.1-SNAPSHOT"
@@ -24,13 +25,25 @@ repositories {
 	mavenCentral()
 }
 
+dependencyLocking {
+	lockAllConfigurations()
+}
+
+// Patched versions for dependencies flagged by the security scan.
+extra["httpcore5.version"] = "5.4.3"
+extra["tomcat.version"] = "10.1.62"
+extra["netty.version"] = "4.1.141.Final"
+extra["jackson-bom.version"] = "2.21.9"
+extra["postgresql.version"] = "42.7.15"
 
 dependencyManagement {
 	imports {
-		mavenBom("org.springframework.boot:spring-boot-dependencies:3.5.6")
 		mavenBom("org.springframework.cloud:spring-cloud-dependencies:$springCloudVersion")
 	}
 	dependencies {
+        dependency("com.google.guava:guava:33.7.2-jre")
+        dependency("org.codehaus.plexus:plexus-utils:3.6.4")
+        dependency("org.bouncycastle:bcprov-jdk18on:1.85.2")
 		dependency("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13")
 		dependency("io.github.cdimascio:dotenv-java:3.2.0")
 		dependency("org.projectlombok:lombok:1.18.42")
@@ -112,6 +125,18 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+}
+
+tasks.test {
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
 }
 
 spotless {

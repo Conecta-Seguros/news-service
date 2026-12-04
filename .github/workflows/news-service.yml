@@ -41,6 +41,15 @@ jobs:
       - name: 🔧 Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: ✨ Verify formatting
+        run: ./gradlew spotlessCheck --no-daemon --stacktrace
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          USERNAME: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPR_USER: ${{ github.actor }}
+          GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
+
       - name: 🏗️ Build JAR
         run: ./gradlew bootJar --no-daemon --stacktrace -x test
         env:
@@ -77,15 +86,21 @@ jobs:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
 
-      - name: 🔐 Run Trivy vulnerability scanner (code)
-        uses: aquasecurity/trivy-action@master
+      - name: 🔐 Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          format: 'table'
+          format: 'sarif'
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH,MEDIUM'
           exit-code: 0
+
+      - name: Upload Trivy SARIF to code scanning
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4.37.9
+        with:
+          sarif_file: 'trivy-results.sarif'
 
   # ============================================
   # JOB 3: Build and Push Docker Image
